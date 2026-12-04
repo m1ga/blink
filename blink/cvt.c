@@ -36,6 +36,19 @@
 #define kOpCvt0f5b  16
 #define kOpCvt0fE6  20
 
+
+// x86 returns the "integer indefinite" value for NaN and out-of-range inputs;
+// a plain C cast saturates on the arm64 host.
+static i64 X86DoubleToInt(double x, bool w) {
+  if (w) {
+    if (x >= -9223372036854775808.0 && x < 9223372036854775808.0) return (i64)x;
+    return INT64_MIN;
+  } else {
+    if (x > -2147483649.0 && x < 2147483648.0) return (i64)(i32)x;
+    return (i64)(u32)0x80000000u;
+  }
+}
+
 static double SseRoundDouble(struct Machine *m, double x) {
   switch ((m->mxcsr & kMxcsrRc) >> 13) {
     case 0:
@@ -55,7 +68,7 @@ static void OpGdqpWssCvttss2si(P) {
   i64 n;
   union FloatPun f;
   f.i = Read32(GetModrmRegisterXmmPointerRead4(A));
-  n = f.f;
+  n = X86DoubleToInt(trunc((double)f.f), Rexw(rde));
   if (!Rexw(rde)) n &= 0xffffffff;
   Put64(RegRexrReg(m, rde), n);
 }
@@ -64,7 +77,7 @@ static void OpGdqpWsdCvttsd2si(P) {
   i64 n;
   union DoublePun d;
   d.i = Read64(GetModrmRegisterXmmPointerRead8(A));
-  n = d.f;
+  n = X86DoubleToInt(trunc(d.f), Rexw(rde));
   if (!Rexw(rde)) n &= 0xffffffff;
   Put64(RegRexrReg(m, rde), n);
 }
@@ -73,7 +86,7 @@ static void OpGdqpWssCvtss2si(P) {
   i64 n;
   union FloatPun f;
   f.i = Read32(GetModrmRegisterXmmPointerRead4(A));
-  n = rintf(f.f);
+  n = X86DoubleToInt((double)rintf(f.f), Rexw(rde));
   if (!Rexw(rde)) n &= 0xffffffff;
   Put64(RegRexrReg(m, rde), n);
 }
@@ -82,7 +95,7 @@ static void OpGdqpWsdCvtsd2si(P) {
   i64 n;
   union DoublePun d;
   d.i = Read64(GetModrmRegisterXmmPointerRead8(A));
-  n = SseRoundDouble(m, d.f);
+  n = X86DoubleToInt(SseRoundDouble(m, d.f), Rexw(rde));
   if (!Rexw(rde)) n &= 0xffffffff;
   Put64(RegRexrReg(m, rde), n);
 }

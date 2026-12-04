@@ -52,7 +52,7 @@ static void ResetFpu(struct Machine *m) {
   //	                           ┌┤││  ││││││
   //	                          d││││rr││││││
   //          0b0000000000000000000001001111111
-  m->fpu.cw = 0x027f;
+  m->fpu.cw = 0x037f;  // Linux starts processes with extended precision
 }
 
 static void ResetSse(struct Machine *m) {
